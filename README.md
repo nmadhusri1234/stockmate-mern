@@ -1,6 +1,6 @@
 # 📦 StockMate — Inventory & Stock Movement Tracker
 
-StockMate is a full-stack MERN (MongoDB, Express.js, React, Node.js) inventory management application designed for small retail shops and warehouses to track product stock levels, record stock IN/OUT movements with audit logs, and highlight low-stock items on a central dashboard.
+StockMate is a full-stack MERN (MongoDB, Express.js, React, Node.js) inventory management application designed for small retail shops and warehouses to track product stock levels, record validated Stock IN/OUT movements with audit logs, and highlight low-stock items on a central dashboard.
 
 ---
 
@@ -15,109 +15,31 @@ Small shop owners often manage stock manually on paper or disconnected spreadshe
 
 ---
 
-## 2. Tech Stack & Architecture
-- **Frontend:** React (Vite), Axios, Custom CSS (`http://localhost:5173`)
-- **Backend:** Node.js, Express.js (`http://localhost:5000`)
-- **Database:** MongoDB with Mongoose ODM (`mongodb://127.0.0.1:27017/stockmate`)
-- **Architecture:** MVC (Model-View-Controller) RESTful API architecture separating database schemas (`models/`), business validation (`controllers/`), endpoints (`routes/`), and React UI components (`components/`).
+## 2. Features & Functionality
+- **Product Management:** Add products with Name, unique uppercase SKU, Category, Price, Opening Quantity, and custom Low-Stock Alert Threshold, or delete obsolete items along with their logs.
+- **Validated Stock Movements (`IN` / `OUT`):** Add incoming shipments (`IN`) or record customer sales (`OUT`) with optional notes; backend blocks `OUT` requests exceeding available stock.
+- **Per-Product Audit History:** View a chronological passbook of every `IN` and `OUT` transaction with timestamps and notes.
+- **Search & Low-Stock Filtering:** Case-insensitive search across product name and SKU, plus a one-click **Show Low Stock Only** toggle.
+- **Dashboard Summary Cards:** Live counters for Total Products, Total Stock Units, and Low Stock Alerts calculated from current inventory.
 
 ---
 
-## 3. Setup & Installation Instructions
-
-### Prerequisites
-- Node.js (v18+ recommended)
-- MongoDB Community Server & MongoDB Compass running locally
-
-### 1. Clone the Repository
-```bash
-git clone https://github.com/nmadhusri1234/stockmate-mern.git
-cd stockmate
-```
-
-### 2. Backend Setup
-```bash
-cd backend
-npm install
-```
-Create a `.env` file inside `backend/` (refer to `backend/.env.example`):
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/stockmate
-```
-Start the backend server:
-```bash
-npm run dev
-```
-
-### 3. Frontend Setup
-Open a new terminal window:
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Open `http://localhost:5173` in your browser.
+## 3. Technologies Used
+- **Frontend:** React 19, Vite, Axios, Custom CSS
+- **Backend:** Node.js, Express.js
+- **Database:** MongoDB Community Server, Mongoose ODM
+- **AI Development Assistant:** Code0 VS Code Extension (`frigga.code0`)
 
 ---
 
-## 4. Database Schema Design
+## 4. Application Architecture
+StockMate follows an **MVC (Model-View-Controller)** RESTful architecture:
+- **Database Layer (`backend/models/`):** `Product` and `StockLog` Mongoose schemas enforce field types, unique uppercase SKUs, and non-negative numeric bounds, linked via `ObjectId` references.
+- **API & Business Logic Layer (`backend/routes/` & `backend/controllers/`):** Express routes map HTTP verbs (`GET`, `POST`, `PATCH`, `DELETE`) to controller functions that enforce business rules (preventing negative stock and duplicate SKUs) before writing to MongoDB.
+- **Presentation Layer (`frontend/src/`):** React components (`ProductForm`, `StockModal`, `LogsModal`, `App`) communicate with the backend through a centralized Axios service module (`services/api.js`).
 
-### `Product` Collection (`backend/models/Product.js`)
-| Field | Type | Constraints / Notes |
-| :--- | :--- | :--- |
-| `name` | String | Required, trimmed |
-| `sku` | String | Required, unique, uppercase, trimmed |
-| `category` | String | Required, defaults to `"General"` |
-| `price` | Number | Required, minimum `0` |
-| `quantity` | Number | Required, minimum `0`, defaults to `0` |
-| `lowStockLimit` | Number | Minimum `1`, defaults to `5` |
-| `timestamps` | Date | Auto-generated `createdAt` & `updatedAt` |
-
-### `StockLog` Collection (`backend/models/StockLog.js`)
-| Field | Type | Constraints / Notes |
-| :--- | :--- | :--- |
-| `productId` | ObjectId | Reference to `Product` (`_id`), required |
-| `type` | String | Enum: `"IN"` or `"OUT"`, required |
-| `amount` | Number | Required, minimum `1` |
-| `note` | String | Optional reason/reference note |
-| `timestamps` | Date | Auto-generated `createdAt` & `updatedAt` |
-
----
-
-## 5. API Endpoints Reference
-
-Base URL: `http://localhost:5000/api/products`
-
-| Method | Endpoint | Description | Request Body / Query |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/` | Fetch all products (newest first) | `?search=mouse&lowStock=true` |
-| `POST` | `/` | Create a new product & initial log | `{ name, sku, category, price, quantity, lowStockLimit }` |
-| `PATCH` | `/:id/stock` | Record Stock IN or OUT & update quantity | `{ type: "IN" \| "OUT", amount, note }` |
-| `GET` | `/:id/logs` | Retrieve stock movement history for a product | — |
-| `DELETE` | `/:id` | Delete a product and its associated logs | — |
-
----
-
-## 6. Key Features & Edge-Case Validations
-- **Negative Stock Prevention:** Backend checks `if (type === "OUT" && changeAmount > product.quantity)` and rejects over-deductions with HTTP `400`.
-- **Duplicate SKU Protection:** Checks existing SKUs (case-insensitive) and returns HTTP `409 Conflict` with a descriptive message.
-- **Automated Audit Trail:** Every initial stock entry, restock (`IN`), and sale (`OUT`) automatically generates a `StockLog` entry.
-- **Visual Low-Stock Indicators:** Products with `quantity <= lowStockLimit` are counted in the dashboard summary card, highlighted in the table, and filterable via the **Show Low Stock Only** toggle.
-
----
-
-## 7. AI-Assisted Development Log (CodeZero Usage)
-CodeZero was integrated into VS Code during development to accelerate planning, schema scaffolding, and verification:
-1. **Database Schema Scaffolding (`backend/models/Product.js`):** Used CodeZero in *asks first* mode to generate the initial Mongoose `Product` schema with `sku` uniqueness, uppercase normalization, and non-negative numeric bounds, followed by manual validation of error messages.
-2. **Controller Logic & Edge-Case Review (`backend/controllers/productController.js`):** Used CodeZero to structure CRUD handlers and verify HTTP status codes (`400`, `404`, `409`, `201`) for duplicate SKU conflicts and insufficient stock checks during `PATCH /:id/stock`.
-3. **API & Frontend Alignment:** Cross-checked request/response payload field names between Express controllers and React Axios service functions (`frontend/src/services/api.js`).
-
----
-
-## 8. Folder Structure
 ```text
-stockmate/
+stockmate-mern/
 ├── backend/
 │   ├── config/db.js
 │   ├── controllers/productController.js
@@ -137,13 +59,109 @@ stockmate/
 │   │   ├── App.css
 │   │   └── main.jsx
 │   └── package.json
+├── screenshots/
+│   ├── dashboard.png
+│   ├── stock-modal.png
+│   └── logs-modal.png
 └── README.md
 ```
 
 ---
 
-## 9. Future Enhancements
-- Atomic stock updates using MongoDB `$inc` conditional queries (`quantity: { $gte: amount }`) to safely handle concurrent requests.
-- Automated email/push low-stock notifications and WebSocket live sync across multiple open sessions.
-- User authentication and role-based access (Admin vs. Store Staff) using JWT.
-- Export inventory reports and stock movement logs to CSV/PDF.
+## 5. Setup & Installation Instructions
+
+### Prerequisites
+- Node.js (v18+ recommended)
+- MongoDB Community Server & MongoDB Compass running locally on port `27017`
+
+### Step 1: Clone the Repository
+```bash
+git clone https://github.com/nmadhusri1234/stockmate-mern.git
+cd stockmate-mern
+```
+
+### Step 2: Install Backend Dependencies & Configure Environment
+```bash
+cd backend
+npm install
+```
+Create a `.env` file inside `backend/` (refer to `backend/.env.example`):
+```env
+PORT=5000
+MONGO_URI=mongodb://127.0.0.1:27017/stockmate
+```
+
+### Step 3: Install Frontend Dependencies
+```bash
+cd ../frontend
+npm install
+```
+
+---
+
+## 6. Instructions to Run the Application
+
+1. **Start MongoDB** locally (ensure `mongodb://127.0.0.1:27017` is active).
+2. **Start the Backend Server** (Terminal 1):
+   ```bash
+   cd backend
+   npm run dev
+   ```
+   The API server starts on `http://localhost:5000`.
+3. **Start the Frontend App** (Terminal 2):
+   ```bash
+   cd frontend
+   npm run dev
+   ```
+   Open **`http://localhost:5173`** in your browser.
+
+### API Endpoints Reference (`http://localhost:5000/api/products`)
+| Method | Endpoint | Description | Request Body / Query |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Fetch all products (newest first) | `?search=mouse&lowStock=true` |
+| `POST` | `/` | Create a new product & initial log | `{ name, sku, category, price, quantity, lowStockLimit }` |
+| `PATCH` | `/:id/stock` | Record Stock IN or OUT & update quantity | `{ type: "IN" \| "OUT", amount, note }` |
+| `GET` | `/:id/logs` | Retrieve stock movement history for a product | — |
+| `DELETE` | `/:id` | Delete a product and its associated logs | — |
+
+---
+
+## 7. Screenshots & Demonstration
+
+### Inventory Dashboard & Low-Stock Alerts
+![StockMate Dashboard](screenshots/dashboard.png)
+
+### Stock IN / OUT Movement Modal
+![Stock Movement Modal](screenshots/stock-modal.png)
+
+### Product Stock Audit History
+![Stock Logs Modal](screenshots/logs-modal.png)
+
+---
+
+## 8. AI Development Experience (Code0 Usage)
+The **Code0 VS Code Extension (`frigga.code0`)** was used throughout development in interactive planning and code-generation mode to accelerate schema design, Express API implementation, error-handling review, and frontend-backend contract alignment. Rather than accepting generated code blindly, every output was tested against edge cases via REST API calls, UI workflows, and MongoDB Compass inspection.
+
+---
+
+## 9. Specific Development Activities Using Code0
+
+### Activity 1: Mongoose Schema Design (`backend/models/Product.js` & `StockLog.js`)
+- **How Code0 Helped:** Generated the initial Mongoose schemas with field validations (`unique: true`, `uppercase: true`, `min: 0` bounds) and `ObjectId` references linking `StockLog` entries to `Product` documents.
+- **Independently Verified:** Tested duplicate SKU insertion (`wm-101` vs. `WM-101`) and negative price/quantity inputs via API requests, and inspected the created collections and indexes in MongoDB Compass.
+- **Final Outcome:** Clean, self-validating schemas that automatically normalize SKUs and reject malformed product or log payloads before persistence.
+
+### Activity 2: Express Controller & Negative-Stock Guardrails (`backend/controllers/productController.js`)
+- **How Code0 Helped:** Scaffolded the 5 CRUD and stock-movement controller handlers (`getProducts`, `createProduct`, `updateStock`, `getProductLogs`, `deleteProduct`) along with case-insensitive regex search filtering.
+- **Independently Verified:** Tested boundary conditions on `PATCH /api/products/:id/stock`—specifically attempting `OUT` deductions larger than current `quantity`, zero/negative amounts, and non-existent product IDs—to confirm proper HTTP `400`, `404`, and `409` status responses.
+- **Final Outcome:** Reliable stock movement logic that prevents negative inventory and automatically writes an audit entry to `StockLog` on every initial stock creation, restock, and sale.
+
+### Activity 3: Frontend-Backend API Service Alignment (`frontend/src/services/api.js` & React Components)
+- **How Code0 Helped:** Assisted in mapping Express endpoint paths and request/response field names (`name`, `sku`, `lowStockLimit`, `type`, `amount`, `note`) to Axios helper functions and React modal state handlers.
+- **Independently Verified:** Ran both servers concurrently (`:5173` and `:5000`), verified CORS preflight and JSON responses in browser DevTools Network tab, and confirmed live UI updates across add, restock, sell, filter, and delete flows.
+- **Final Outcome:** Seamless end-to-end communication between React components and Express REST endpoints with user-friendly backend error messages displayed directly in forms and modals.
+
+### Activity 4: Documentation & Codebase Accuracy Review (`README.md`)
+- **How Code0 Helped:** Assisted in organizing the technical documentation structure and cross-checking documented endpoints and concurrency behavior against the actual controller implementation.
+- **Independently Verified:** Audited `updateStock` implementation details and corrected documentation wording from "atomic" to "validated" read-then-save updates while noting atomic `$inc` queries under future enhancements.
+- **Final Outcome:** Accurate, transparent documentation matching the exact behavior of the repository.
