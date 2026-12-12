@@ -32,7 +32,7 @@ Small shop owners often manage stock manually on paper or disconnected spreadshe
 ### 1. Clone the Repository
 ```bash
 git clone https://github.com/nmadhusri1234/stockmate-mern.git
-cd stockmate
+cd stockmate-mern
 ```
 
 ### 2. Backend Setup
